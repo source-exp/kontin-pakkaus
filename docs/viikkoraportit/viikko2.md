@@ -9,3 +9,5 @@ En oppinut niin paljon uvin, pytestin ja coveragen käytöstä, koska olen käyt
 En ole varma, että täytyykö minun kirjoittaa koodia suomeksi vai englanniksi, kun minun dokumentaationi kieli on suomi. Piti tarkistaa aina määrittelydokumentin oikeellisuutta, jolloin esim. otin pois BFD-algoritmin, kun en kuitenkaan käyttänyt sitä, vain FFD:tä. Myös Extreme Points oli osittain vaikea toteuttaa. Paljon vei aikaa Pylint-ohjeiden korjaus, mutta alkukoodi ja 3 testiä on tehty, ja oli hieman vaikea päästä alkuun.
 
 Asia, jonka en ehtinyt palautukseen lisätä, on automaattinen Pylint-tarkistus committien seurassa, ettei tarvitse aina tarkistaa Pylintiä käsin. Haluan heti tehdä kolmiulotteisen näkymän, jotta debuggaus ja yksikkötestien tarkistus olisi helpompaa visuaalisesti. Haluan tehdä LiDAR-tyylisen visualisoinnin. Haluan lisätä lisää yksikkötestejä ja verrata heuristiikan tulosta parhaaseen mahdolliseen ratkaisuun.
+
+Käytin yhteensä noin 11 tuntia materiaalien lukemiseen ja koodin tuottamiseen, sekä raportin kirjoittamiseen.
