@@ -6,6 +6,8 @@ from services.geometry import boxes_overlap
 from services.models import Container, Placement
 from services.packer import can_place
 from services.packing import pack_packages
+from services.exact import find_exact_packing
+from services.benchmark import compare_results
 
 
 class TestPacking(unittest.TestCase):
@@ -141,3 +143,41 @@ class TestPacking(unittest.TestCase):
         container.placements.append(existing)
 
         self.assertFalse(can_place(container, (1, 1, 1), (2, 2, 2)))
+
+    def test_eksakti_haku_loytaa_kahden_kontin_ratkaisun(self) -> None:
+        """Eksakti haku löytää pienimmän tarvittavan konttimäärän."""
+        result = find_exact_packing(
+            (4, 4, 4),
+            [("A", (4, 4, 4)), ("B", (4, 4, 4))],
+        )
+
+        self.assertEqual(result.container_count, 2)
+
+    def test_eksakti_haku_hylkaa_liian_suuren_paketin(self) -> None:
+        """Eksakti haku jättää kontin ulkopuolelle liian suuret paketit."""
+        result = find_exact_packing(
+            (4, 4, 4),
+            [("liian-suuri", (5, 1, 1))],
+        )
+
+        self.assertEqual(result.unpacked_package_ids, ["liian-suuri"])
+        self.assertEqual(result.container_count, 0)
+
+    def test_vertailu_palauttaa_molempien_algoritmien_tulokset(self) -> None:
+        """Vertailu mittaa ja palauttaa konttimäärät."""
+        comparison = compare_results(
+            (10, 10, 10),
+            [("A", (5, 5, 5)), ("B", (5, 5, 5))],
+        )
+
+        self.assertEqual(comparison["heuristic_container_count"], 1)
+        self.assertEqual(comparison["exact_container_count"], 1)
+        self.assertGreaterEqual(comparison["heuristic_seconds"], 0)
+        self.assertGreaterEqual(comparison["exact_seconds"], 0)
+
+    def test_vertailu_hylkaa_yli_kahdeksan_pakettia(self) -> None:
+        """Eksaktia vertailua ei suoriteta liian suurelle syötteelle."""
+        packages = [(str(number), (1, 1, 1)) for number in range(9)]
+
+        with self.assertRaises(ValueError):
+            compare_results((10, 10, 10), packages)

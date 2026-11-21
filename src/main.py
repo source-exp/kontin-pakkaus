@@ -5,6 +5,8 @@ lopetetaan antamalla tyhjä paketin nimi.
 """
 
 from services.packing import pack_packages
+from services.benchmark import compare_results
+from visualization import show_packing
 
 
 def ask_dimensions(question):
@@ -63,6 +65,35 @@ def main() -> None:
             print(f"  - {package_id}")
     else:
         print("Kaikki paketit saatiin sijoitettua.")
+
+    if len(packages) <= 8:
+        print()
+        print("Vertailu eksaktiin ratkaisuun:")
+        comparison = compare_results(container_dimensions, packages)
+        print(
+            "  Heuristiikka:",
+            comparison["heuristic_container_count"],
+            "konttia",
+        )
+        print(
+            "  Eksakti ratkaisu:",
+            comparison["exact_container_count"],
+            "konttia",
+        )
+        print(
+            f"  Heuristiikan aika: {comparison['heuristic_seconds']:.6f} s"
+        )
+        print(f"  Eksaktin haun aika: {comparison['exact_seconds']:.6f} s")
+    else:
+        print()
+        print("Eksaktia vertailua ei suoritettu, koska paketteja on yli 8.")
+
+    answer = input(
+        "Näytetäänkö pakkaus 3D-projektiossa? (k/e) "
+        "HUOM! Jos visualisointia ei näy, paina nuolinäppäimiä: "
+    ).strip().lower()
+    if answer == "k":
+        show_packing(result)
 
 
 if __name__ == "__main__":

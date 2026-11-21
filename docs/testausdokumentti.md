@@ -4,14 +4,14 @@
 
 Pakkausalgoritmin yksikkötestit on toteutettu Pythonin standardikirjaston
 `unittest`-moduulilla. Testit sijaitsevat tiedostossa
-`src/tests/test_packing.py`.
+`tests/test_packing.py` ja `tests/test_visualization.py`.
 
-Testejä on tällä hetkellä 12. Coverage-työkalulla mitattu kattavuus on:
+Testejä on tällä hetkellä 19. Coverage-työkalulla mitattu kattavuus on:
 
 | Mittari | Tulos |
 |---|---:|
-| Lausekattavuus | 100 % |
-| Haarakattavuus | 100 % |
+| Lausekattavuus | 99 % |
+| Haarakattavuus | 98 % |
 
 Coverage-raportti koskee pakkauslogiikan lähdekoodia hakemistossa
 `src/services`.
@@ -31,6 +31,11 @@ Testeillä on tarkistettu, että:
 - päällekkäiset laatikot tunnistetaan
 - kontin rajojen ylittäminen estetään
 - negatiiviseen koordinaattiin sijoittaminen estetään
+- eksakti haku löytää pienimmän tarvittavan konttimäärän
+- eksakti haku jättää liian suuret paketit sijoittamatta
+- heuristiikan ja eksaktin haun vertailu palauttaa tulokset
+- visualisoinnin laatikkokoordinaatit ja pyöritys
+- sijoittamatta jääneiden pakettien puuttuminen visualisoinnista
 
 ## Testisyötteet
 
@@ -47,15 +52,18 @@ mitta ylittää kontin vastaavan mitan.
 Testit voidaan suorittaa projektin juurihakemistossa komennolla:
 
 ```bash
-PYTHONPATH=src uv run python -m unittest discover -s src/tests
+PYTHONPATH=src uv run python -m unittest discover -s tests
 ```
 
 Coverage-raportin voi muodostaa komennoilla:
 
 ```bash
-uv run coverage run --branch -m unittest discover -s src/tests
+PYTHONPATH=src uv run coverage run --branch -m unittest discover -s tests
 uv run coverage report -m
 ```
 
-Testausdokumenttia täydennetään myöhemmin empiiristen suorituskykymittausten
-ja mahdollisten visualisointiin liittyvien testien osalta.
+Empiiriset suorituskykymittaukset ja visualisointiin liittyvät testit
+toteutetaan nykyisten yksikkötestien lisäksi vain, jos ne tuottavat
+aiheelle olennaista lisätietoa. Suorituskykytestauksen kannalta
+olennaisia mittaustapauksia ovat useiden pakettien määrät, eri konttien
+lukumäärät ja eksaktin haun kahdeksan paketin rajapiste.
