@@ -3,15 +3,16 @@
 ## Yksikkötestauksen kattavuusraportti
 
 Pakkausalgoritmin yksikkötestit on toteutettu Pythonin standardikirjaston
-`unittest`-moduulilla. Testit sijaitsevat tiedostossa
-`tests/test_packing.py` ja `tests/test_visualization.py`.
+`unittest`-moduulilla. Testit sijaitsevat tiedostoissa
+`tests/test_packing.py`, `tests/test_file_io.py` ja
+`tests/test_visualization.py`.
 
-Testejä on tällä hetkellä 19. Coverage-työkalulla mitattu kattavuus on:
+Testejä on tällä hetkellä 39. Coverage-työkalulla mitattu kattavuus on:
 
 | Mittari | Tulos |
 |---|---:|
-| Lausekattavuus | 99 % |
-| Haarakattavuus | 98 % |
+| Lausekattavuus | 100 % |
+| Haarakattavuus | 100 % |
 
 Coverage-raportti koskee pakkauslogiikan lähdekoodia hakemistossa
 `src/services`.
@@ -31,11 +32,19 @@ Testeillä on tarkistettu, että:
 - päällekkäiset laatikot tunnistetaan
 - kontin rajojen ylittäminen estetään
 - negatiiviseen koordinaattiin sijoittaminen estetään
-- eksakti haku löytää pienimmän tarvittavan konttimäärän
-- eksakti haku jättää liian suuret paketit sijoittamatta
-- heuristiikan ja eksaktin haun vertailu palauttaa tulokset
+- tarkka haku löytää pienimmän tarvittavan konttimäärän
+- tarkka haku löytää heuristiikkaa paremman pakkauksen pienessä tapauksessa
+- tarkka haku kokeilee vaihtoehtoisen sijoituksen epäonnistuneen yrityksen jälkeen
+- tarkka haku jättää liian suuret paketit sijoittamatta
+- heuristiikan ja tarkan haun vertailu palauttaa tulokset
+- JSON- ja CSV-tiedostoista luetaan jatkuva pakkaustieto
+- tiedostonmuoto-, rivirakenne- ja mitatarkistukset hylkäävät virheelliset tiedot
+- yli kahdeksan pakettia sisältävä suorituskykymittaus ei käynnistä eksaktia hakua
 - visualisoinnin laatikkokoordinaatit ja pyöritys
-- sijoittamatta jääneiden pakettien puuttuminen visualisoinnista
+- laatikon sivujen vaihtuminen 180 asteen käännössä sekä pintojen stipple-kuvio
+- pakettien särmien piirtyminen pintojen päälle ja ensimmäisen piirron ajoitus
+- sijoittamatta jääneiden pakettien ilmoittaminen ja tyhjän kontin piirtäminen,
+  kun kaikki paketit ovat konttia suurempia
 
 ## Testisyötteet
 
@@ -62,8 +71,11 @@ PYTHONPATH=src uv run coverage run --branch -m unittest discover -s tests
 uv run coverage report -m
 ```
 
-Empiiriset suorituskykymittaukset ja visualisointiin liittyvät testit
-toteutetaan nykyisten yksikkötestien lisäksi vain, jos ne tuottavat
-aiheelle olennaista lisätietoa. Suorituskykytestauksen kannalta
-olennaisia mittaustapauksia ovat useiden pakettien määrät, eri konttien
-lukumäärät ja eksaktin haun kahdeksan paketin rajapiste.
+`run_benchmark` muodostaa synteettisiä tapauksia, joissa kaikkien pakettien
+mitat ovat 1 x 1 x 1, ja mittaa heuristiikan sekä enintään kahdeksan paketin
+tapauksissa myös tarkan haun ajan. Yli kahdeksan paketin tapauksissa
+mitataan vain heuristiikka. Testit tarkistavat mittaustulosten rakenteen ja
+rajan toiminnan; dokumenttiin ei ole kirjattu laajaa suorituskykyvertailua
+eri kokoisilla tai satunnaisesti muodostetuilla syötteillä. Eri pakettimäärien
+testitietojen generointia ja esimerkiksi yhden kontin 1000 paketin mittausta
+ei ole vielä tehty.

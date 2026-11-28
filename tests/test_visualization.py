@@ -1,5 +1,6 @@
 """Testit visualisoinnin piirtoapureille."""
 
+import math
 import unittest
 from unittest.mock import patch
 
@@ -42,6 +43,8 @@ class FakeRoot:
     def __init__(self):
         """Alustaa tapahtumakäsittelijät."""
         self.bindings = {}
+        self.idle_callbacks = []
+        self.idle_callbacks_run = 0
 
     def title(self, _title):
         """Vastaa ikkunan otsikon asettamiseen."""
@@ -50,8 +53,19 @@ class FakeRoot:
         """Tallentaa näppäintapahtuman käsittelijän."""
         self.bindings[event] = callback
 
+    def after_idle(self, callback):
+        """Queue a callback for the initial window draw."""
+        self.idle_callbacks.append(callback)
+
+    def update_idletasks(self):
+        """Vastaa Tkinterin ikkunan päivitystyön suorittamisesta."""
+
     def mainloop(self):
         """Ajaa pyöritystapahtumat kerran testin aikana."""
+        for callback in self.idle_callbacks:
+            callback()
+            self.idle_callbacks_run += 1
+        self.idle_callbacks.clear()
         self.bindings["<Left>"](None)
         self.bindings["<Right>"](None)
 
@@ -73,7 +87,7 @@ class TestVisualization(unittest.TestCase):
             (0, 15),
         ]
 
-        draw_box(canvas, corners, "red")
+        draw_box(canvas, corners, "#ff0000", 0)
 
         self.assertGreaterEqual(len(canvas.polygons), 3)
         for coordinates, options in canvas.polygons:
@@ -81,8 +95,31 @@ class TestVisualization(unittest.TestCase):
             self.assertTrue(
                 all(isinstance(coordinate, (int, float)) for coordinate in coordinates)
             )
-            self.assertEqual(options["fill"], "red")
+            self.assertTrue(options["fill"].startswith("#"))
             self.assertEqual(options["outline"], "black")
+            self.assertEqual(options["stipple"], "gray25")
+
+    def test_draw_box_shows_sides_from_the_rotated_view(self):
+        """Laatikon sivut vaihtuvat, kun näkymä kääntyy 180 astetta."""
+        corners = [(index, index) for index in range(8)]
+        first_canvas = FakeCanvas()
+        turned_canvas = FakeCanvas()
+
+        draw_box(first_canvas, corners, "#78c0a8", 0)
+        draw_box(turned_canvas, corners, "#78c0a8", math.pi)
+
+        self.assertNotEqual(
+            first_canvas.polygons[1][0],
+            turned_canvas.polygons[1][0],
+        )
+        self.assertNotEqual(
+            first_canvas.polygons[2][0],
+            turned_canvas.polygons[2][0],
+        )
+        self.assertEqual(
+            first_canvas.polygons[0][1]["fill"],
+            turned_canvas.polygons[0][1]["fill"],
+        )
 
     def test_show_packing_flattens_all_polygons_and_handles_rotation(self):
         """Koko näkymä piirtää polygonit koordinaatteina ja pyörii."""
@@ -103,6 +140,27 @@ class TestVisualization(unittest.TestCase):
             self.assertTrue(
                 all(isinstance(coordinate, (int, float)) for coordinate in coordinates)
             )
+
+    def test_pakettien_sarmat_piirretaan_pintojen_paalle(self):
+        """Paketin särmät piirretään pintojen jälkeen ja aloituspiirto suoritetaan."""
+        root = FakeRoot()
+        canvas = FakeCanvas()
+        result = pack_packages(
+            (10, 10, 10),
+            [("A", (5, 5, 5)), ("B", (5, 5, 5))],
+        )
+
+        with (
+            patch.object(visualization.tk, "Tk", return_value=root),
+            patch.object(visualization.tk, "Canvas", return_value=canvas),
+        ):
+            visualization.show_packing(result)
+
+        self.assertEqual(root.idle_callbacks_run, 1)
+        self.assertGreaterEqual(len(canvas.lines), 36)
+        self.assertTrue(
+            any(options.get("dash") == (3, 2) for _coords, options in canvas.lines)
+        )
 
     def test_unpacked_packages_are_not_drawn(self):
         """Sijoittamatta jäänyt paketti ei ilmesty visualisointiin."""
@@ -126,6 +184,28 @@ class TestVisualization(unittest.TestCase):
         ]
         self.assertIn("mahtuva", labels)
         self.assertNotIn("liian-suuri", labels)
+
+    def test_visualisoi_tyhjankin_kontin_jos_yksikaan_paketti_ei_mahdu(self):
+        """Koko ei-mahtuva paketti ei estä kontin ensimmäistä piirtoa."""
+        root = FakeRoot()
+        canvas = FakeCanvas()
+        result = pack_packages((10, 10, 10), [("liian-suuri", (11, 11, 11))])
+
+        with (
+            patch.object(visualization.tk, "Tk", return_value=root),
+            patch.object(visualization.tk, "Canvas", return_value=canvas),
+        ):
+            visualization.show_packing(result, (10, 10, 10))
+
+        self.assertEqual(root.idle_callbacks_run, 1)
+        self.assertEqual(result.container_count, 0)
+        self.assertGreaterEqual(len(canvas.polygons), 3)
+        self.assertTrue(
+            any(
+                options.get("text") == "Sijoittamatta: liian-suuri"
+                for _coordinates, options in canvas.texts
+            )
+        )
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 # Määrittelydokumentti
 
 ## Hallinnolliset tiedot
-* **Opinto-ohjelma:** Tietojenkäsittelytie­teen kandiohjelma
+* **Opinto-ohjelma:** Tietojenkäsittelytieteen kandiohjelma
 * **Dokumentaation kieli:** Suomi
 * **Käytettävä ohjelmointikieli:** Python
 * **Muut hallittavat ohjelmointikielet (vertaisarviointia varten):** Lua, JavaScript / TypeScript
@@ -11,7 +11,7 @@ Rahtifirma NopsaToimitus haluaa optimoida konttikuljetuksissa käytettävän til
 
 Pakettien täytyy mahtua kontin sisälle sillä tavalla, että ne eivät leikkaa toisiaan. Paketti voidaan kääntää akseleiden suhteen `90°`:n käännöillä, joten kaikki akselisuuntaiset mittajärjestykset voidaan kokeilla. Tämä on tunnetusti NP-kova ongelma. Lopputulos visualisoidaan, jotta onnistumista voidaan arvioida silmämääräisesti.
 
-Ensisijainen tavoite on käyttää mahdollisimman vähän kontteja. Toissijaisesti tavoitteena on maksimoida käytetty tilavuus ja vähentää tyhjää tilaa viimeisessä käytetyssä kontissa. Jos kaikki paketit mahtuvat yhteen konttiin, kaikki pakettien päällekkäisyydettömät sijoitukset ovat ensisijaisen tavoitteen kannalta yhtä hyviä; tällöin sijoitusta voidaan vertailla toissijaisten mittareiden, kuten täyttöasteen ja tyhjän tilan määrän, avulla.
+Ensisijainen tavoite on käyttää mahdollisimman vähän kontteja. Jos kaikki paketit saadaan sijoitettua samaan konttimäärään, pakettien yhteenlaskettu tilavuus ja koko konttitilavuuden täyttöaste ovat samat sijoituksesta riippumatta. Pakettien jakautuminen yksittäisiin kontteihin voi silti vaikuttaa viimeisen kontin täyttöasteeseen. Tämä toteutus etsii pienimmän konttimäärän ja raportoi konttien täyttöasteet, mutta ei optimoi viimeisen kontin täyttöastetta erikseen.
 
 ## Harjoitustyön ydin
 Harjoitustyön ydin on kolmiulotteisen pakkausalgoritmin tehokas toteuttaminen. Suurin osa kehitysajasta kuluu juuri algorimin toimivuuteen, pakettien optimaalisen järjestyksen valintaan ja kontin täyttöasteen maksimointiin. Tuloksen arviointiin pitää lisäksi kehittää kolmiulotteinen visualisointi ja syötteiden lukeminen.
@@ -33,7 +33,11 @@ Tässä työssä käytettävä menetelmä on lähteisiin perustuva yksinkertaist
    * Lähdeartikkelin yleinen EP-ajatus on toteutettu, mutta lähteen kaikki pisteiden karsinta- ja valintamenetelmät eivät kuulu tähän ensimmäiseen versioon.
    * EP valitsee sijoituskohteen ja mahdollisen akselikäännön heuristisesti; se ei takaa optimaalista pakkausta.
 
-Menetelmien toimivuutta mitataan suorituskykymittareilla, kuten käytettyjen konttien määrällä, täyttöasteella, ajoajalla ja sijoittamatta jääneiden pakettien määrällä. Pienille syötteille muodostetaan eksakti vertailuratkaisu backtracking- eli haarautuva-hakualgoritmilla. Se käy läpi mahdolliset pakettien järjestykset, sallitut käännöt ja kelvolliset sijoituspisteet sekä säilyttää parhaan löydetyn ratkaisun. Hakua voidaan nopeuttaa karsimisella, mutta algoritmin pahimman tapauksen aikavaativuus on eksponentiaalinen, joten sitä käytetään vain pieniin tapauksiin. Heuristiikan laatua voidaan arvioida vertaamalla sen käyttämien konttien määrää ja täyttöastetta tähän parhaaseen tunnettuun ratkaisuun.
+Menetelmien toimivuutta mitataan käytettyjen konttien määrällä, täyttöasteella, ajoajalla ja sijoittamatta jääneiden pakettien määrällä.
+
+Pienille syötteille käytetään tarkkaa backtracking-hakua. Se käy läpi pakettien orientaatiot ja mahdolliset koordinaatit, jotka muodostuvat pakettien sivumittojen summista, sekä testaa pakettien päällekkäisyydet. Jokaisella konttimäärällä tutkitaan, löytyykö kaikille pakkaukseen sopiville paketeille sijoitus. Konttimäärää kasvatetaan pienimmästä ylöspäin, joten ensimmäinen löydetty ratkaisu käyttää pienintä mahdollista konttimäärää. Summakoordinaattien avulla haku kattaa akselisuuntaiset pakkaukset: kelvollisia paketteja voidaan siirtää akseleita pitkin, kunnes niiden sivu koskettaa kontin seinää tai toista pakettia. Tällöin koordinaatti on edeltävien pakettien sivumittojen summa.
+
+Tarkka haku on eksponentiaalinen, ja sitä käytetään enintään kahdeksalle pakkaukseen sopivalle paketille. FFD/EP on tästä erillinen nopea heuristiikka, eikä se takaa pienintä konttimäärää. Sen tulosta voidaan verrata pienten syötteiden tarkan haun tulokseen.
 
 ### Tietorakenteet
 * **Paketti:** Paketin mitat `(w, h, d)` ja sijoituskoordinaatit `(x, y, z)` kontissa.
@@ -41,7 +45,15 @@ Menetelmien toimivuutta mitataan suorituskykymittareilla, kuten käytettyjen kon
 * **Dynaamiset taulukot/listat:** Lista paketeista, joista jokaisella on tunniste, sekä jokaisen kontin sijoitukset ja ääripisteet. Prioriteettijonoa ei käytetä tässä ensimmäisessä toteutuksessa.
 
 ### Syötteet ja tulokset
-* **Syötteet:** Kontin mitat `(W, H, D)` ja pakettien tiedot, muodossa JSON, CSV tai komentoriviparametreina.
+* **Syötteet:** Kontin mitat `(W, H, D)` ja pakettien tiedot. Käyttöliittymä
+  tukee käsin syötettäviä arvoja sekä JSON- ja CSV-tiedostoja.
+
+JSON-tiedoston kontin mitat annetaan avaimella `container_dimensions`
+kolmen luvun listana. Paketit annetaan `packages`-listassa tunnisteella
+`id` tai `name` sekä mitta-avainryhmillä `dimensions` tai
+`width`, `height` ja `depth`. CSV-tiedostossa käytetään otsikkoa
+`type,id,width,height,depth`, yhtä `container`-riviä ja
+`package`-rivejä.
 * **Tulokset:** Tilastotiedot komentoriville ja 3D-visualisointi, jossa paketit ovat eri värisiä ja käyttäjä voi pyörittää mallia.
 
 ## Aika- ja tilavaativuus
@@ -51,8 +63,9 @@ Menetelmien toimivuutta mitataan suorituskykymittareilla, kuten käytettyjen kon
 2. **Pakettien sijoittaminen (FFD + EP):** Koska jokainen uusi sijoitettu paketti luo enintään 3 uutta pistettä, yhdessä kontissa on `O(n)` ääripistettä. Yksi sijoitusyritys voi käydä läpi `O(n)` ääripistettä ja jokaisessa tarkistaa `O(n)` aiempaa pakettia, joten sen aikavaativuus on enintään `O(n^2)`. Kun kaikki paketit ja kontit huomioidaan yhdessä, nykyisen toteutuksen sijoitusvaiheen pahimman tapauksen aikavaativuus on `O(n^3)`. Eksaktin backtracking-vertailualgoritmin aikavaativuus on eksponentiaalinen, minkä vuoksi sitä käytetään vain pienillä syötteillä.
 
 ### Tilavaativuus
-* **Tavoite:** **`O(n)`**
-* Ohjelman tarvitsee pitää muistissa `n` pakettia, enintään `n` konttia sekä korkeintaan `3n` pistettä. Eli nämä kasvavat lineaarisesti syötteen koon `n` suhteen.
+* **Heuristisen pakkauksen tavoite:** **`O(n)`**
+* Heuristiikka pitää muistissa `n` pakettia, enintään `n` konttia sekä korkeintaan `3n` sijoituspistettä.
+* Tarkka haku muodostaa pakettien sivumitoista koordinaattien osasummia. Niiden määrä kasvaa eksponentiaalisesti, joten haku vaatii myös eksponentiaalista muistia ja sopii vain pienille syötteille.
 
 ## Lähteet
 1. Bin packing problem(Wikipedia): [Bin packing problem](https://en.wikipedia.org/wiki/Bin_packing_problem)

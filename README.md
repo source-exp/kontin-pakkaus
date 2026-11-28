@@ -17,6 +17,7 @@ Kurssin "Aineopintojen harjoitustyö: Algoritmit ja tekoäly" projekti
 - [Viikko 2](docs/viikkoraportit/viikko2.md)
 - [Viikko 3](docs/viikkoraportit/viikko3.md)
 - [Viikko 4](docs/viikkoraportit/viikko4.md)
+- [Viikko 5](docs/viikkoraportit/viikko5.md)
 
 
 ## Asennus ja käynnistys
@@ -24,3 +25,29 @@ Kurssin "Aineopintojen harjoitustyö: Algoritmit ja tekoäly" projekti
 Asenna riippuvuudet komennolla `uv sync`.
 Suorita esimerkki komennolla `uv run python src/main.py`.
 Suorita testit komennolla `PYTHONPATH=src uv run python -m unittest discover -s tests`.
+
+## JSON- ja CSV-syöte
+
+Ohjelma kysyy käynnistyessä tiedoston polun. Tyhjä vastaus aloittaa
+käsin syötettävän pakkaustilanteen.
+
+JSON-esimerkki:
+
+```json
+{
+  "container_dimensions": [10, 10, 10],
+  "packages": [
+    {"id": "A", "dimensions": [5, 5, 5]},
+    {"id": "B", "width": 2, "height": 3, "depth": 4}
+  ]
+}
+```
+
+CSV-esimerkki:
+
+```text
+type,id,width,height,depth
+container,,10,10,10
+package,A,5,5,5
+package,B,2,3,4
+```

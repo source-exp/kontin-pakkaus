@@ -1,13 +1,16 @@
 """Testit pakkausalgoritmeille."""
 
 import unittest
+from unittest.mock import patch
 
 from services.geometry import boxes_overlap
+import services.exact
+from services.exact import find_exact_packing, search_packing
 from services.models import Container, Placement
 from services.packer import can_place
 from services.packing import pack_packages
-from services.exact import find_exact_packing
 from services.benchmark import compare_results
+from services.benchmark import run_benchmark
 
 
 class TestPacking(unittest.TestCase):
@@ -181,3 +184,155 @@ class TestPacking(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             compare_results((10, 10, 10), packages)
+
+    def test_suorituskykyvertailu_palauttaa_pakettimaarelle_tulokset(self):
+        """Suorituskykymittaus palauttaa sekä heuristiikan että eksaktin tuloksen."""
+        results = run_benchmark((10, 10, 10), [1, 2])
+
+        self.assertEqual(len(results), 2)
+        self.assertEqual(results[0]["package_count"], 1)
+        self.assertGreaterEqual(results[0]["heuristic_seconds"], 0)
+        self.assertGreaterEqual(results[0]["exact_seconds"], 0)
+
+    def test_suorituskykyvertailussa_yli_kahdeksaa_ei_ratkaista_tarkasti(self):
+        """Yli kahdeksan pakettia mitataan vain heuristiikalla."""
+        results = run_benchmark((10, 10, 10), [9])
+
+        self.assertEqual(results[0]["package_count"], 9)
+        self.assertIsNone(results[0]["exact_seconds"])
+        self.assertIsNone(results[0]["exact_container_count"])
+
+    def test_eksakti_haku_hylkaa_yli_kahdeksan_pakettia(self):
+        """Eksaktin haun rajaa yli kahdeksan pakettia ei ohiteta."""
+        packages = [(str(number), (1, 1, 1)) for number in range(9)]
+
+        with self.assertRaises(ValueError):
+            find_exact_packing((10, 10, 10), packages)
+
+    def test_eksakti_haku_palauttaa_tyhjan_tuloksen_mikali_haku_epaonnistuu(self):
+        """Eksaktin hakufunktio palauttaa tyhjan tuloksen varmistuspolussa."""
+        packages = [("A", (1, 1, 1))]
+
+        with patch.object(services.exact, "search_packing", return_value=False):
+            result = find_exact_packing((10, 10, 10), packages)
+
+        self.assertEqual(result.container_count, 0)
+        self.assertEqual(result.unpacked_package_ids, [])
+
+
+class TestExactSearch(unittest.TestCase):
+    """Testit tarkan haun optimointitulokselle."""
+
+    def test_tarkka_haku_loytaa_heuristiikkaa_paremman_pakkauksen(self):
+        """Tarkka haku löytää yhden kontin ratkaisun heuristiikalle hankalassa tapauksessa."""
+        packages = [
+            ("A", (1, 3, 3)),
+            ("B", (1, 3, 3)),
+            ("C", (1, 3, 3)),
+            ("D", (1, 3, 3)),
+            ("E", (2, 2, 3)),
+        ]
+
+        heuristic = pack_packages((4, 4, 4), packages)
+        exact = find_exact_packing((4, 4, 4), packages)
+
+        self.assertEqual(heuristic.container_count, 2)
+        self.assertEqual(exact.container_count, 1)
+        self.assertEqual(exact.unpacked_package_ids, [])
+        placements = exact.containers[0].placements
+        self.assertEqual(
+            {placement.package_id for placement in placements},
+            {"A", "B", "C", "D", "E"},
+        )
+        for index, placement in enumerate(placements):
+            for other_placement in placements[index + 1:]:
+                self.assertFalse(
+                    boxes_overlap(
+                        placement.position,
+                        placement.dimensions,
+                        other_placement,
+                    )
+                )
+
+    def test_tarkka_haku_kokeilee_uusia_konttimaariarajoja(self):
+        """Haku hylkaa liian pienen maaran kontteja ja jatkaa seuraavaan."""
+        packages = [
+            ("A", (2, 2, 2)),
+            ("B", (2, 2, 2)),
+            ("C", (2, 2, 2)),
+        ]
+
+        result = find_exact_packing((3, 3, 3), packages)
+
+        self.assertEqual(result.container_count, 3)
+
+    def test_tarkka_haku_kokeilee_saman_kontin_muita_sijoituksia(self):
+        """Haku jatkaa seuraavaan sijaintiin, jos ensimmäinen jatkopolku epäonnistuu."""
+        package = ("A", (1, 1, 1))
+        placements = [
+            Placement("A", (1, 1, 1), (0, 0, 0)),
+            Placement("A", (1, 1, 1), (1, 0, 0)),
+        ]
+
+        with (
+            patch.object(
+                services.exact,
+                "get_package_placements",
+                return_value=placements,
+            ),
+            patch.object(
+                services.exact,
+                "search_packing",
+                side_effect=[False, True],
+            ),
+        ):
+            result = search_packing(
+                (4, 4, 4),
+                [package],
+                [[0, 1], [0], [0]],
+                [],
+                1,
+            )
+
+        self.assertTrue(result)
+
+    def test_tarkka_haku_poistaa_tyhjanyuden_kontin(self):
+        """Tyhjä kontti poistetaan, jos siihen ei löydy paketin sijoitusta."""
+        containers = []
+        with patch.object(services.exact, "get_package_placements", return_value=[]):
+            result = search_packing(
+                (4, 4, 4),
+                [("A", (1, 1, 1))],
+                [[0], [0], [0]],
+                containers,
+                1,
+            )
+
+        self.assertFalse(result)
+        self.assertEqual(containers, [])
+
+    def test_tarkka_haku_peruu_sijoitukset_epaonnistuneen_jatkohaun_jalkeen(self):
+        """Hakutila palautetaan ennalleen, kun kokeillut sijoitukset epäonnistuvat."""
+        container = Container((4, 4, 4))
+        container.placements.append(Placement("A", (1, 1, 1), (0, 0, 0)))
+        packages = [("A", (1, 1, 1)), ("B", (1, 1, 1))]
+        coordinates = [[0], [0], [0]]
+
+        with (
+            patch.object(
+                services.exact,
+                "get_package_placements",
+                return_value=[Placement("B", (1, 1, 1), (0, 0, 0))],
+            ),
+            patch.object(services.exact, "search_packing", return_value=False),
+        ):
+            result = search_packing(
+                container.dimensions,
+                packages,
+                coordinates,
+                [container],
+                2,
+            )
+
+        self.assertFalse(result)
+        self.assertEqual(len(container.placements), 1)

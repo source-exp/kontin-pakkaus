@@ -21,6 +21,8 @@ Ohjelman pääosat ovat:
   backtracking-haun.
 - `src/services/benchmark.py` vertailee heuristiikan ja eksaktin haun
   konttimääriä ja suoritusaikoja.
+- `src/services/file_io.py` lukee JSON- ja CSV-tiedostot ja muuntaa
+  niiden sisällön ohjelman pakkaustietomuotoon.
 - `src/visualization.py` muodostaa Tkinterin canvasille isometrisen
   projektion konteista ja paketeista. Kontin lattia ja seinät piirretään
   erillisinä pintoina, ja paketit piirretään värillisinä laatikoina.
@@ -39,14 +41,20 @@ Kun paketti sijoitetaan, kontin vapaisiin Extreme Points -pisteisiin lisätään
 paketin oikean, ylä- ja takareunan viereiset pisteet. Pisteet säilytetään
 joukkona, joten sama piste ei esiinny useita kertoja.
 
-### Eksakti vertailuhaku
+### Tarkka backtracking-haku
 
-Eksakti haku kokeilee pienillä syötteillä pakettien sijoittamista eri
-kontteihin, sijoituspisteisiin ja orientaatioihin. Rekursiivinen haku säilyttää
-parhaan löydetyn ratkaisun ja lopettaa, kun kaikki sijoitettavissa olevat
-paketit on käsitelty tai käytettävissä oleva konttiraja on saavutettu.
-Menetelmässä ei ole heuristiikan nopeusetua, joten sitä käytetään
-`main.py`-ohjelmassa vain, kun paketteja on enintään kahdeksan.
+Tarkka haku käy paketit läpi tilavuuden mukaan suurimmasta pienimpään.
+Kullekin akselille muodostetaan mahdolliset koordinaatit pakettien sivumittojen
+summista. Jokaiselle paketille kokeillaan kaikki erilaiset orientaatiot ja
+näiden koordinaattien muodostamat sijainnit. Päällekkäiset sijoitukset
+hylätään. Konttimäärärajaa kasvatetaan pienimmästä alkaen, ja ensimmäinen
+kaikki paketit sijoittava raja on pienin mahdollinen konttimäärä.
+
+Koordinaattijoukko kattaa akselisuuntaisen ratkaisun: paketteja voidaan siirtää
+akseleita pitkin, kunnes niiden sivu osuu kontin seinään tai toiseen
+pakettiin. Näin syntyvä koordinaatti on sivumittojen summa. Haku on
+eksponentiaalinen, joten `main.py` käyttää sitä enintään kahdeksalle
+syötepaketille.
 
 ### Visualisointi
 
@@ -57,6 +65,14 @@ Paketeista piirretään ylä-, oikea- ja vasen näkyvä sivu eri sävyillä.
 Piirtojärjestys perustuu paketin x- ja z-koordinaatteihin, jotta syvemmällä
 olevat paketit eivät peitä etummaisia paketteja väärin. Näkymän kulmaa voi
 muuttaa vasemmalla ja oikealla nuolinäppäimellä.
+
+Visualisoinnin ensimmäinen piirto ajoitetaan Tkinterin `after_idle`-kutsulla,
+jotta ikkuna ehtii alustua. Kääntö päivittää kameran puoleiset sivut ja
+pakettien piirtojärjestyksen. Pakettien pinnat ovat vaaleita ja käyttävät
+stipple-kuviota. Lisäksi kaikkien pakettien katkoviivaiset särmät piirretään
+pintojen päälle, jolloin myös takana olevat paketit erottuvat etummaisten
+läpi. Jos yksikään paketti ei mahdu konttiin, visualisointi näyttää silti
+tyhjän kontin ja sijoittamatta jääneiden pakettien nimet.
 
 ## Saavutetut aika- ja tilavaativuudet
 
@@ -71,7 +87,7 @@ pakettien määrää symbolilla `m`.
 | Yhden Extreme Points -sijoituksen haku | `O(m^2)` | `O(m)` |
 | Heuristinen koko pakkaus | pahimmillaan `O(n^3)` | `O(n)` |
 | Visualisoinnin koordinaattien muodostus | `O(n)` | `O(n)` |
-| Eksakti backtracking-haku | eksponentiaalinen | eksponentiaalinen |
+| Tarkka backtracking-haku | eksponentiaalinen | eksponentiaalinen |
 
 Orientaatioita on korkeintaan kuusi, joten niiden kokeilu on vakioaikainen
 suhteessa `n`:ään. Heuristiikassa sijoituspisteitä voi syntyä lineaarinen
@@ -80,9 +96,10 @@ minkä vuoksi yhden paketin sijoitus on pahimmillaan neliöllinen. Kaikkien
 pakettien ja mahdollisten konttien käsittely antaa toteutuksen
 pahimman tapauksen arvioksi `O(n^3)`.
 
-Eksakti haku käy läpi useita pakettien, konttien, orientaatioiden ja
-sijoituspisteiden yhdistelmiä. Sen aikavaativuus kasvaa eksponentiaalisesti,
-minkä vuoksi sitä ei käytetä suurissa syötteissä.
+Tarkka haku muodostaa jokaiselle akselille sivumitoista koostuvat osasummat.
+Niiden määrä kasvaa eksponentiaalisesti, ja koordinaattien yhdistelmien sekä
+orientaatioiden kokeilu kasvattaa hakutilaa edelleen. Siksi hakua ei käytetä
+suurissa syötteissä.
 
 ## Suorituskyky- ja testitulokset
 
@@ -94,14 +111,14 @@ lukitsee niiden versiot. GitHub Actions -työnkulku asentaa `uv`:n, suorittaa
 Nykyinen testiajo:
 
 ```text
-Ran 19 tests
+Ran 39 tests
 OK
 ```
 
-Coverage-haaran kanssa mitattu kattavuus on 99 %. Pakkauslogiikan keskeiset
-moduulit ovat kokonaan katettuja. Kattavuudesta puuttuu kolme haaraa:
-benchmarkin yli kahdeksan paketin rajaus sekä eksaktin haun harvemmin
-suoritettavat palautuspolut.
+Coverage-haaran kanssa mitattu lause- ja haarakattavuus on 100 %
+`src/services`-hakemistolle. Mittaus ei sisällä komentorivikäyttöliittymää
+`src/main.py` eikä visualisointia `src/visualization.py`, koska
+`.coveragerc` rajaa mittauksen `src/services`-hakemistoon.
 
 Testit tarkistavat muun muassa:
 
@@ -111,12 +128,19 @@ Testit tarkistavat muun muassa:
 - uuden kontin luomisen
 - liian suuren paketin jättämisen sijoittamatta
 - täyttöasteen ja tilavuuden laskemisen
-- eksaktin haun konttimäärän
-- heuristiikan ja eksaktin haun vertailun
+- tarkan haun pienimmän konttimäärän
+- tapauksen, jossa tarkka haku löytää heuristiikkaa paremman tuloksen
+- vaihtoehtoisten sijoitusten kokeilemisen ja epäonnistuneen haaran perumisen
+- heuristiikan ja tarkan haun vertailun
+- JSON- ja CSV-tiedostojen lukemisen
+- tiedostojen virheellisten rakenteiden hylkäämisen
+- yli kahdeksan paketin benchmarkin rajauksen
 - visualisoinnin koordinaatit, pyöritystapahtumat ja sijoittamatta jääneiden
-  pakettien jättämisen pois näkymästä
+  pakettien ilmoittamisen näkymässä sekä tyhjän kontin piirtämisen
+- paketin sivujen vaihtuminen 180 asteen käännössä ja pintojen stipple-kuvio
+- pakettien läpi näkyvät särmät ja ensimmäisen piirron ajoitus
 
-Pakkaus- ja visualisointitestit ajetaan komennolla:
+Yksikkötestit ajetaan komennolla:
 
 ```bash
 PYTHONPATH=src uv run python -m unittest discover -s tests
@@ -142,15 +166,23 @@ minimikonttimäärää eikä aina käytä kontin tilaa parhaalla tavalla. Sijoit
 ja pistevalintaa voisi parantaa esimerkiksi pisteiden dominanssikarsinnalla,
 paremmalla tukipintojen arvioinnilla ja usean ehdokkaan vertailulla.
 
-Käyttöliittymä hyväksyy tällä hetkellä tiedot vain komentoriviltä. Määrittelyssä
-mainittu JSON- ja CSV-tuki puuttuu vielä. Lisäksi visualisoinnin
-piirtojärjestys on projektioon perustuva approksimaatio, joten kaikki
-mahdolliset pakettilimit eivät ole yleisessä tapauksessa täydellisesti
-ratkaistavissa.
+Käyttöliittymä hyväksyy tiedot käsin, JSON-tiedostosta tai CSV-tiedostosta.
+JSON-tiedostossa kontin mitat annetaan listana `container_dimensions`-
+avaimen alla ja paketit `packages`-listassa. CSV-tiedosto käyttää
+`container`- ja `package`-rivityyppejä. Visualisoinnin piirtojärjestys on
+projektioon perustuva approksimaatio, joten kaikki mahdolliset pakettilimit
+eivät ole yleisessä tapauksessa täydellisesti ratkaistavissa.
 
-Eksakti haku on tarkoitettu vain pienille tapauksille. Sen käyttörajaa,
-suorituskykyä ja karsintaa voisi kehittää, mutta suurilla syötteillä
-heuristiikka on edelleen käytännöllisempi.
+Tarkka haku on tarkoitettu vain pienille tapauksille, koska koordinaattien
+osasummien ja niiden yhdistelmien määrä kasvaa nopeasti. Kahdeksan paketin
+raja on käytännöllinen suoja, ei lupaus, että jokainen sen alle jäävä syöte
+ratkeaa nopeasti. Suurilla syötteillä heuristiikka on käytännöllisempi, mutta
+se ei takaa pienintä konttimäärää.
+
+Suorituskyvyn mittaustyökalu muodostaa tällä hetkellä samankokoisia
+1 x 1 x 1 -paketteja. Erilaisten pakettimäärien automaattista testaustietojen
+generointia ja esimerkiksi yhden kontin 1000 paketin testiä ei ole vielä
+toteutettu.
 
 ## Laajojen kielimallien käyttö
 
