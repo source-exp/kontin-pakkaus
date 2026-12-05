@@ -29,6 +29,10 @@ Ohjelman pääosat ovat:
 
 ### Heuristinen pakkaus
 
+Mittojen kymmenkantainen esitys muunnetaan laskennan ajaksi yhteiselle
+kokonaislukuruudukolle. Tulos palautetaan tarkkoina `Decimal`-mittoina ja
+koordinaatteina. Visualisointi muuntaa arvot liukuluvuiksi vasta piirtovaiheessa.
+
 Paketit järjestetään ensin tilavuuden mukaan suurimmasta pienimpään.
 Jokaiselle paketille kokeillaan olemassa olevien konttien Extreme Points
  -sijoituspisteitä ja kaikkia erilaisia mittajärjestyksiä. Paketti sijoitetaan
@@ -66,9 +70,10 @@ Piirtojärjestys perustuu paketin x- ja z-koordinaatteihin, jotta syvemmällä
 olevat paketit eivät peitä etummaisia paketteja väärin. Näkymän kulmaa voi
 muuttaa vasemmalla ja oikealla nuolinäppäimellä.
 
-Visualisoinnin ensimmäinen piirto ajoitetaan Tkinterin `after_idle`-kutsulla,
-jotta ikkuna ehtii alustua. Kääntö päivittää kameran puoleiset sivut ja
-pakettien piirtojärjestyksen. Pakettien pinnat ovat vaaleita ja käyttävät
+Visualisoinnin ensimmäinen piirto ajoitetaan Tkinterin
+`root.after(100, redraw)`-kutsulla, jotta ikkuna ehtii avautua ennen piirtoa.
+Kääntö päivittää kameran puoleiset sivut ja pakettien piirtojärjestyksen.
+Pakettien pinnat ovat vaaleita ja käyttävät
 stipple-kuviota. Lisäksi kaikkien pakettien katkoviivaiset särmät piirretään
 pintojen päälle, jolloin myös takana olevat paketit erottuvat etummaisten
 läpi. Jos yksikään paketti ei mahdu konttiin, visualisointi näyttää silti
@@ -111,30 +116,51 @@ lukitsee niiden versiot. GitHub Actions -työnkulku asentaa `uv`:n, suorittaa
 Nykyinen testiajo:
 
 ```text
-Ran 39 tests
+Ran 62 tests
 OK
 ```
 
-Coverage-haaran kanssa mitattu lause- ja haarakattavuus on 100 %
-`src/services`-hakemistolle. Mittaus ei sisällä komentorivikäyttöliittymää
-`src/main.py` eikä visualisointia `src/visualization.py`, koska
-`.coveragerc` rajaa mittauksen `src/services`-hakemistoon.
+`src/services`-hakemiston lausekattavuus on 99,5 % (379/381) ja
+haarakattavuus 100 % (170/170). Kaikkien `src`-tiedostojen lausekattavuus
+on 86,2 % (531/616) ja haarakattavuus 88,8 % (199/224). `src/main.py` ei
+ole yksikkötestien piirissä, ja sen haarat sisältyvät koko `src`-mittaukseen.
+Visualisoinnin automaattitestit käyttävät valecanvasia eivätkä avaa Tk-ikkunaa.
 
 Testit tarkistavat muun muassa:
 
 - pakettien sijoittamisen ilman päällekkäisyyksiä
+- 15 erikokoisen paketin sijoituksen kelvollisuuden tarkistamisen
+- pakettien mittojen ja tilavuuden säilymisen akselikäännöissä
+- desimaalimittojen täsmäsovituksen sekä koordinaattien tarkan palautuksen
+- skaalaus- ja orientaatioapureiden odotetut tulokset
+- kuuden `0.16666666666666666 x 1 x 1` -paketin päällekkäisyydettömän
+  sijoituksen molemmilla algoritmeilla
+- tunnetun täyspakkauksen sadan prosentin täyttöasteen
+- riippumattoman päällekkäisyystarkistuksen tunnetuissa ja toistettavissa
+  syötteissä
+- 100 paketin usean kontin pakkauksen kelvollisuuden ja pienen pakettijoukon
+  järjestyksen vaikutuksen eksaktin haun optimimäärään
+- saman tilavuuden mutta eri muotoisten pakettien käsittelyjärjestyksen
+  vaihtumisen heuristiikassa
 - kontin rajojen ja negatiivisten koordinaattien estämisen
+- sivu sivua vasten osuvien pakettien sallimisen
 - pakettien akselisuuntaiset käännöt
 - uuden kontin luomisen
 - liian suuren paketin jättämisen sijoittamatta
 - täyttöasteen ja tilavuuden laskemisen
 - tarkan haun pienimmän konttimäärän
+- kolmen pienen tunnetun tapauksen optimaalisen konttimäärän
+- kahdeksan paketin eksaktin haun ylärajan sekä yhdeksän paketin hylkäämisen
 - tapauksen, jossa tarkka haku löytää heuristiikkaa paremman tuloksen
+- heuristiikan ja eksaktin haun konttimäärien vertailun
 - vaihtoehtoisten sijoitusten kokeilemisen ja epäonnistuneen haaran perumisen
 - heuristiikan ja tarkan haun vertailun
 - JSON- ja CSV-tiedostojen lukemisen
 - tiedostojen virheellisten rakenteiden hylkäämisen
-- yli kahdeksan paketin benchmarkin rajauksen
+- JSONin null- ja boolean-mittojen sekä virheellisten tunnisteiden hylkäämisen
+- äärellisten ja positiivisten mittojen validoinnin JSON- ja CSV-syötteissä
+- benchmarkin desimaalisen tilavuusalarajan ja tyhjän syötteen käsittelyn
+- eri benchmark-pakettiperheet ja yli kahdeksan paketin eksaktihaun ohituksen
 - visualisoinnin koordinaatit, pyöritystapahtumat ja sijoittamatta jääneiden
   pakettien ilmoittamisen näkymässä sekä tyhjän kontin piirtämisen
 - paketin sivujen vaihtuminen 180 asteen käännössä ja pintojen stipple-kuvio
@@ -149,8 +175,9 @@ PYTHONPATH=src uv run python -m unittest discover -s tests
 Coverage-raportti muodostetaan komennoilla:
 
 ```bash
-PYTHONPATH=src uv run coverage run --branch -m unittest discover -s tests
-uv run coverage report -m
+PYTHONPATH=src uv run coverage run --rcfile=/dev/null --source=src --branch \
+  -m unittest discover -s tests
+uv run coverage report --rcfile=/dev/null -m
 ```
 
 ## Puutteet ja parannusehdotukset
@@ -179,10 +206,46 @@ raja on käytännöllinen suoja, ei lupaus, että jokainen sen alle jäävä sy�
 ratkeaa nopeasti. Suurilla syötteillä heuristiikka on käytännöllisempi, mutta
 se ei takaa pienintä konttimäärää.
 
-Suorituskyvyn mittaustyökalu muodostaa tällä hetkellä samankokoisia
-1 x 1 x 1 -paketteja. Erilaisten pakettimäärien automaattista testaustietojen
-generointia ja esimerkiksi yhden kontin 1000 paketin testiä ei ole vielä
-toteutettu.
+Benchmarkissa on kolme pakettiperhettä: erikokoiset `mixed`-paketit,
+kuutionmuotoiset `cubes`-paketit sekä pitkät ja ohuet `long-thin`-paketit.
+Jokaisessa perheessä mittojen sarja toistuu tarpeen mukaan. Kontti on
+10 x 10 x 10. Mittaukset tehtiin macOS-ympäristössä Python 3.14.10:llä.
+Pakettimäärille 5–100 aika on yhdeksän ajon mediaani; 1000 paketin tulos on
+kolmen ajon mediaani. Eksakti haku suoritetaan vain enintään kahdeksalle
+paketille. Tilavuuden alaraja ei huomioi geometrisia rajoitteita.
+
+| Paketteja | Heuristiikan mediaaniaika (s) | Kontteja | Sijoittamatta | Tilavuuden alaraja | Tarkan haun mediaaniaika (s) | Tarkka konttimäärä |
+|---:|---:|---:|---:|---:|---:|---:|
+| 5 | 0.0001338 | 1 | 0 | 1 | 0.0133273 | 1 |
+| 8 | 0.0003120 | 1 | 0 | 1 | 0.0258596 | 1 |
+| 15 | 0.0016691 | 2 | 0 | 1 | – | – |
+| 50 | 0.0119830 | 4 | 0 | 3 | – | – |
+| 100 | 0.0407145 | 8 | 0 | 6 | – | – |
+| 1000 | 3.5713865 | 70 | 0 | 55 | – | – |
+
+Syöteluokkien ajoaikojen ja konttimäärien vertailu 100 paketilla, kolmen
+ajon mediaanina:
+
+| Pakettiperhe | Mediaaniaika (s) | Kontteja | Sijoittamatta | Tilavuuden alaraja |
+|---|---:|---:|---:|---:|
+| `mixed` | 0.0475538 | 8 | 0 | 6 |
+| `cubes` | 0.0061143 | 6 | 0 | 4 |
+| `long-thin` | 0.1128547 | 2 | 0 | 2 |
+
+`mixed`-perheen ajoaika kasvaa syötemäärän mukana. Kuvaajasta on jätetty pois
+1000 paketin tulos, jonka 3,57 sekunnin aika venyttäisi pienempien mittausten
+asteikkoa.
+
+```mermaid
+xychart-beta
+    x-axis "Pakettien määrä" [5, 8, 15, 50, 100]
+    y-axis "Aika sekunteina" 0 --> 0.05
+    line [0.0001338, 0.0003120, 0.0016691, 0.0119830, 0.0407145]
+```
+
+Kahdessa eksaktissa vertailussa heuristiikka käytti saman määrän kontteja.
+Suurempien tapausten optimaalista määrää ei tunneta, joten niitä ei voi
+verrata tarkasti.
 
 ## Laajojen kielimallien käyttö
 

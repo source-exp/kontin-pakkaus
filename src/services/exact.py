@@ -2,13 +2,21 @@
 
 from itertools import product
 
-from .geometry import get_orientations, validate_dimensions
+from .geometry import (
+    get_orientations,
+    restore_packing_result,
+    scale_packing_inputs,
+)
 from .models import Container, PackingResult, Placement, calculate_volume
 from .packer import can_place
 
 
 def get_candidate_coordinates(packages, container_size):
-    """Muodostaa mahdolliset laatikon alkukoordinaatit yhdellä akselilla."""
+    """Muodostaa akselin mahdolliset alkukoordinaatit kokonaislukuruudukolla.
+
+    `packages` sisältää tunniste- ja mittapareja ja `container_size` on akselin
+    koko samalla ruudukolla. Palauttaa järjestetyn listan osasummakoordinaatteja.
+    """
     coordinates = {0}
 
     for _package_id, dimensions in packages:
@@ -23,15 +31,23 @@ def get_candidate_coordinates(packages, container_size):
 
 
 def find_exact_packing(container_dimensions, packages):
-    """Etsii pienimmän konttimäärän täydellisellä koordinaattihakulla."""
-    validate_dimensions(container_dimensions, "Kontin")
+    """Etsii syötteelle pienimmän konttimäärän eksaktilla haulla.
 
+    `container_dimensions` on kontin kolme mittaa ja `packages` sisältää
+    `(tunniste, mitat)`-pareja. Mitat voivat olla äärellisiä positiivisia
+    kokonais- tai desimaalilukuja; desimaalit käsitellään täsmällisesti
+    kymmenkantaisina arvoina. Palauttaa `PackingResult`-olion, jonka mitat ja
+    koordinaatit ovat tarkkoja `Decimal`-arvoja. Yli kahdeksan konttiin
+    mahtuvaa pakettia aiheuttaa `ValueError`-poikkeuksen.
+    """
+    scale, container_dimensions, packages = scale_packing_inputs(
+        container_dimensions,
+        packages,
+    )
     placeable_packages = []
     unpacked_package_ids = []
 
     for package_id, dimensions in packages:
-        validate_dimensions(dimensions, f"Paketin {package_id}")
-
         orientations = get_orientations(dimensions)
         fits = any(
             all(
@@ -47,7 +63,10 @@ def find_exact_packing(container_dimensions, packages):
             unpacked_package_ids.append(package_id)
 
     if len(placeable_packages) == 0:
-        return PackingResult([], unpacked_package_ids)
+        return restore_packing_result(
+            PackingResult([], unpacked_package_ids),
+            scale,
+        )
 
     if len(placeable_packages) > 8:
         raise ValueError("Tarkkaa hakua voi käyttää korkeintaan kahdeksalle paketille")
@@ -84,9 +103,15 @@ def find_exact_packing(container_dimensions, packages):
             containers,
             container_limit,
         ):
-            return PackingResult(containers, unpacked_package_ids)
+            return restore_packing_result(
+                PackingResult(containers, unpacked_package_ids),
+                scale,
+            )
 
-    return PackingResult([], unpacked_package_ids)
+    return restore_packing_result(
+        PackingResult([], unpacked_package_ids),
+        scale,
+    )
 
 
 def search_packing(
@@ -96,7 +121,14 @@ def search_packing(
     containers,
     container_limit,
 ):
-    """Etsii paketeille kaikki koordinaatti- ja orientaatioyhdistelmät."""
+    """Etsii kelvollisen sijoituksen rajoitetulla backtracking-haulla.
+
+    `container_dimensions`, `packages` ja `candidate_coordinates` ovat
+    yhteisellä kokonaislukuruudukolla. `containers` on muokattava hakutila ja
+    `container_limit` sallittu konttien enimmäismäärä. Palauttaa `True`, kun
+    kaikki paketit on sijoitettu; epäonnistunut haara perutaan ennen `False`-
+    palautusta.
+    """
     package_index = sum(len(container.placements) for container in containers)
     if package_index == len(packages):
         return True
@@ -152,7 +184,12 @@ def search_packing(
 
 
 def get_package_placements(container, package_id, dimensions, candidate_coordinates):
-    """Palauttaa paketin kaikki kelvolliset sijoitukset yhteen konttiin."""
+    """Palauttaa paketin kaikki kelvolliset sijoitukset yhteen konttiin.
+
+    `container`, `package_id`, `dimensions` ja akselikohtaiset
+    `candidate_coordinates` käyttävät samaa kokonaislukuruudukkoa. Palauttaa
+    listan `Placement`-olioita; tyhjä lista tarkoittaa, ettei sijoitusta löydy.
+    """
     placements = []
     for orientation in get_orientations(dimensions):
         axis_coordinates = []

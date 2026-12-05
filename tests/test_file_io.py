@@ -117,6 +117,42 @@ class TestFileInput(unittest.TestCase):
                 "container_dimensions": [10, 10, 10],
                 "packages": [["A", [5, 5, 5]]],
             },
+            {
+                "container_dimensions": [10, 10, float("inf")],
+                "packages": [],
+            },
+            {
+                "container_dimensions": [10, 10, 10],
+                "packages": [{"id": "A", "dimensions": [5, float("nan"), 5]}],
+            },
+            {
+                "container_dimensions": [10, None, 10],
+                "packages": [],
+            },
+            {
+                "container_dimensions": [10, True, 10],
+                "packages": [],
+            },
+            {
+                "container_dimensions": [10, 10, 10],
+                "packages": [{"id": "A", "dimensions": [5, None, 5]}],
+            },
+            {
+                "container_dimensions": [10, 10, 10],
+                "packages": [{"id": "A", "dimensions": [5, True, 5]}],
+            },
+            {
+                "container_dimensions": [10, 10, 10],
+                "packages": [{"id": "", "dimensions": [5, 5, 5]}],
+            },
+            {
+                "container_dimensions": [10, 10, 10],
+                "packages": [{"id": None, "dimensions": [5, 5, 5]}],
+            },
+            {
+                "container_dimensions": [10, 10, 10],
+                "packages": [{"id": True, "dimensions": [5, 5, 5]}],
+            },
         ]
 
         with tempfile.TemporaryDirectory() as temporary_directory:
@@ -137,6 +173,8 @@ class TestFileInput(unittest.TestCase):
             "type,id,width,height,depth\ncontainer,,10,10,10\ncontainer,,10,10,10\n",
             "type,id,width,height,depth\nother,A,1,1,1\n",
             "type,id,width,height,depth\npackage,A,x,1,1\n",
+            "type,id,width,height,depth\ncontainer,,10,10,inf\n",
+            "type,id,width,height,depth\ncontainer,,10,10,10\npackage,A,1,nan,1\n",
         ]
 
         with tempfile.TemporaryDirectory() as temporary_directory:

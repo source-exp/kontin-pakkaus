@@ -2,6 +2,9 @@
 
 import csv
 import json
+from decimal import Decimal, InvalidOperation
+
+from .geometry import validate_dimensions
 
 
 def read_json_container(data):
@@ -18,7 +21,9 @@ def read_json_container(data):
     if len(container_dimensions) != 3:
         raise ValueError("Kontilla on oltava leveys, korkeus ja syvyys")
 
-    return tuple(float(value) for value in container_dimensions)
+    dimensions = tuple(container_dimensions)
+    validate_dimensions(dimensions, "Kontin")
+    return dimensions
 
 
 def read_json_package(package):
@@ -32,6 +37,9 @@ def read_json_package(package):
         package_id = package["name"]
     else:
         raise ValueError("Paketilta puuttuu id tai name")
+    if not isinstance(package_id, str) or not package_id.strip():
+        raise ValueError("Paketin tunnisteen on oltava ei-tyhjä merkkijono")
+    package_id = package_id.strip()
 
     if "dimensions" in package:
         dimensions = package["dimensions"]
@@ -50,13 +58,15 @@ def read_json_package(package):
     if not isinstance(dimensions, list) or len(dimensions) != 3:
         raise ValueError("Paketilla on oltava kolme mittaa")
 
-    return str(package_id), tuple(float(value) for value in dimensions)
+    package_dimensions = tuple(dimensions)
+    validate_dimensions(package_dimensions, f"Paketin {package_id}")
+    return package_id, package_dimensions
 
 
 def read_json_input(path):
     """Lukee pakkaustiedot JSON-tiedostosta."""
     with open(path, "r", encoding="utf-8") as input_file:
-        data = json.load(input_file)
+        data = json.load(input_file, parse_float=Decimal)
 
     if not isinstance(data, dict):
         raise ValueError("JSON-tiedoston juuren on oltava objekti")
@@ -101,14 +111,15 @@ def read_csv_input(path):
 
         try:
             dimensions = (
-                float(row[2]),
-                float(row[3]),
-                float(row[4]),
+                Decimal(row[2]),
+                Decimal(row[3]),
+                Decimal(row[4]),
             )
-        except ValueError as error:
+        except (InvalidOperation, ValueError) as error:
             raise ValueError(
                 f"CSV-rivilla {row_number} on virheelliset mitat"
             ) from error
+        validate_dimensions(dimensions, f"CSV-rivin {row_number}")
 
         if row_type == "container":
             if container_dimensions is not None:

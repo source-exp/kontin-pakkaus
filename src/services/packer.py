@@ -1,11 +1,20 @@
 """First Fit Decreasing- ja Extreme Points -pakkaus."""
 
-from .geometry import boxes_overlap, get_orientations, validate_dimensions
+from .geometry import (
+    boxes_overlap,
+    get_orientations,
+    restore_packing_result,
+    scale_packing_inputs,
+)
 from .models import Container, PackingResult, Placement, calculate_volume
 
 
 def can_place(container, point, dimensions):
-    """Tarkistaa, mahtuuko paketti annettuun pisteeseen."""
+    """Tarkistaa sijoituksen kontin rajat ja aiemmat paketit.
+
+    `container` on tutkittava kontti, `point` on (x, y, z) ja `dimensions`
+    ovat paketin kolme sivumittaa. Palauttaa `True`, jos sijoitus on kelvollinen.
+    """
     for axis in range(3):
         coordinate = point[axis]
         size = dimensions[axis]
@@ -24,7 +33,10 @@ def can_place(container, point, dimensions):
 
 
 def add_new_extreme_points(container, placement):
-    """Lisää uuden paketin viereen kolme mahdollista sijoituspistettä."""
+    """Lisää konttiin paketin sivujen muodostamat kolme uutta sijoituspistettä.
+
+    Muokkaa `container.extreme_points`-joukkoa eikä palauta arvoa.
+    """
     x = placement.position[0]
     y = placement.position[1]
     z = placement.position[2]
@@ -39,7 +51,12 @@ def add_new_extreme_points(container, placement):
 
 
 def try_place_package(container, package_id, dimensions):
-    """Yrittää sijoittaa paketin kontin ääripisteeseen."""
+    """Sijoittaa paketin ensimmäiseen kelvolliseen ääripisteeseen.
+
+    `container` on kohdekontti, `package_id` paketin tunniste ja `dimensions`
+    alkuperäiset mitat. Palauttaa luodun `Placement`-olion tai `None`, jos
+    paketti ei mahdu konttiin.
+    """
     points = sorted(container.extreme_points)
     package_orientations = get_orientations(dimensions)
 
@@ -60,16 +77,23 @@ def pack_packages(container_dimensions, packages):
 
     Paketit järjestetään ensin tilavuuden mukaan ja sen jälkeen jokainen
     paketti sijoitetaan ensimmäiseen sopivaan konttiin ja ääripisteeseen.
-    """
-    validate_dimensions(container_dimensions, "Kontin")
-    package_list = list(packages)
 
-    for package_id, dimensions in package_list:
-        validate_dimensions(dimensions, f"Paketin {package_id}")
+    Kontin mitat (`container_dimensions`) ja pakettien pari-lista (`packages`)
+    hyväksyvät kolme äärellistä, positiivista kokonais- tai desimaalilukua.
+    Desimaalit tulkitaan `str`-esityksensä mukaisina kymmenkantaisina arvoina.
+    Palauttaa `PackingResult`-olion, jossa ovat kontit ja sijoittamatta jääneet
+    pakettitunnisteet. Mitat ja koordinaatit ovat tarkkoja `Decimal`-arvoja;
+    visualisointi muuntaa ne liukuluvuiksi piirtovaiheessa. Virheelliset mitat
+    aiheuttavat `ValueError`-poikkeuksen.
+    """
+    scale, scaled_container, scaled_packages = scale_packing_inputs(
+        container_dimensions,
+        packages,
+    )
 
     # Suurimmat paketit yritetään sijoittaa ensin.
     ordered_packages = sorted(
-        package_list,
+        scaled_packages,
         key=lambda package: calculate_volume(package[1]),
         reverse=True,
     )
@@ -91,7 +115,7 @@ def pack_packages(container_dimensions, packages):
             continue
 
         # Jos paketti ei mahdu vanhoihin kontteihin, kokeillaan uutta.
-        new_container = Container(container_dimensions)
+        new_container = Container(scaled_container)
         placement = try_place_package(new_container, package_id, dimensions)
 
         if placement is None:
@@ -99,4 +123,7 @@ def pack_packages(container_dimensions, packages):
         else:
             containers.append(new_container)
 
-    return PackingResult(containers, unpacked_package_ids)
+    return restore_packing_result(
+        PackingResult(containers, unpacked_package_ids),
+        scale,
+    )

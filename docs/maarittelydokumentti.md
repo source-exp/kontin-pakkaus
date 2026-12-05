@@ -11,7 +11,7 @@ Rahtifirma NopsaToimitus haluaa optimoida konttikuljetuksissa käytettävän til
 
 Pakettien täytyy mahtua kontin sisälle sillä tavalla, että ne eivät leikkaa toisiaan. Paketti voidaan kääntää akseleiden suhteen `90°`:n käännöillä, joten kaikki akselisuuntaiset mittajärjestykset voidaan kokeilla. Tämä on tunnetusti NP-kova ongelma. Lopputulos visualisoidaan, jotta onnistumista voidaan arvioida silmämääräisesti.
 
-Ensisijainen tavoite on käyttää mahdollisimman vähän kontteja. Jos kaikki paketit saadaan sijoitettua samaan konttimäärään, pakettien yhteenlaskettu tilavuus ja koko konttitilavuuden täyttöaste ovat samat sijoituksesta riippumatta. Pakettien jakautuminen yksittäisiin kontteihin voi silti vaikuttaa viimeisen kontin täyttöasteeseen. Tämä toteutus etsii pienimmän konttimäärän ja raportoi konttien täyttöasteet, mutta ei optimoi viimeisen kontin täyttöastetta erikseen.
+Ensisijainen tavoite on käyttää mahdollisimman vähän kontteja. Jos kaikki paketit saadaan sijoitettua samaan konttimäärään, pakettien yhteenlaskettu tilavuus ja koko konttitilavuuden täyttöaste ovat samat sijoituksesta riippumatta. Pakettien jakautuminen yksittäisiin kontteihin voi silti vaikuttaa viimeisen kontin täyttöasteeseen. FFD/EP-heuristiikka tavoittelee pientä konttimäärää, mutta ei takaa minimiä. Pienille syötteille käytettävä eksakti haku etsii pienimmän mahdollisen konttimäärän. Ohjelma raportoi myös konttien täyttöasteet, mutta ei optimoi viimeisen kontin täyttöastetta erikseen.
 
 ## Harjoitustyön ydin
 Harjoitustyön ydin on kolmiulotteisen pakkausalgoritmin tehokas toteuttaminen. Suurin osa kehitysajasta kuluu juuri algorimin toimivuuteen, pakettien optimaalisen järjestyksen valintaan ja kontin täyttöasteen maksimointiin. Tuloksen arviointiin pitää lisäksi kehittää kolmiulotteinen visualisointi ja syötteiden lukeminen.
@@ -41,8 +41,8 @@ Tarkka haku on eksponentiaalinen, ja sitä käytetään enintään kahdeksalle p
 
 ### Tietorakenteet
 * **Paketti:** Paketin mitat `(w, h, d)` ja sijoituskoordinaatit `(x, y, z)` kontissa.
-* **Kontti:** Kontin mitat `(W, H, D)`, lista sinne sijoitetuista paketeista ja lista vapaista sijoituspisteistä.
-* **Dynaamiset taulukot/listat:** Lista paketeista, joista jokaisella on tunniste, sekä jokaisen kontin sijoitukset ja ääripisteet. Prioriteettijonoa ei käytetä tässä ensimmäisessä toteutuksessa.
+* **Kontti:** Kontin mitat `(W, H, D)`, lista sinne sijoitetuista paketeista ja joukko vapaita sijoituspisteitä.
+* **Dynaamiset taulukot/listat:** Lista paketeista, joista jokaisella on tunniste, sekä jokaisen kontin sijoitukset. Vapaat ääripisteet tallennetaan joukkona, joka estää saman pisteen lisäämisen useita kertoja. Prioriteettijonoa ei käytetä tässä ensimmäisessä toteutuksessa.
 
 ### Syötteet ja tulokset
 * **Syötteet:** Kontin mitat `(W, H, D)` ja pakettien tiedot. Käyttöliittymä

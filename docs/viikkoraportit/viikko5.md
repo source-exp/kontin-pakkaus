@@ -10,4 +10,4 @@ Tarkan haun täydellisyyden varmistaminen ja sen rajaaminen olivat vaikeimpia ko
 
 Teen testitietojen generoinnin, jolla voi kokeilla eri pakettimääriä yhden kontin tapauksissa. Mittaan esimerkiksi, miten heuristiikka toimii 1000 paketilla ja miten ajoaika kasvaa syötteen koon mukana.
 
-Käytin tällä viikolla 13 tuntia.s
+Käytin tällä viikolla 13 tuntia.

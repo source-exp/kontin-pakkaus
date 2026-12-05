@@ -161,7 +161,7 @@ def get_box_corners(origin, dimensions):
 
 def raw_project(point, angle):
     """Muuntaa kolmiulotteisen pisteen ilman skaalausta."""
-    x, y, z = point
+    x, y, z = (float(coordinate) for coordinate in point)
     rotated_x = x * math.cos(angle) - z * math.sin(angle)
     rotated_z = x * math.sin(angle) + z * math.cos(angle)
     return (rotated_x, -y + rotated_z * 0.35)
@@ -255,8 +255,8 @@ def draw_container_packing(canvas, container, offset_x, project, angle):
     placements = sorted(
         container.placements,
         key=lambda placement: (
-            placement.position[0] * math.sin(angle)
-            + placement.position[2] * math.cos(angle)
+            float(placement.position[0]) * math.sin(angle)
+            + float(placement.position[2]) * math.cos(angle)
         ),
     )
     package_edges = []
@@ -320,7 +320,7 @@ def show_packing(packing_result, container_dimensions=None):
         canvas.create_text(
             450,
             20,
-            text="Pyöritä nuolinäppäimillä",
+            text="Nuolinäppäimet pyörittävät näkymää. Enter sulkee ikkunan.",
         )
         if display_result.unpacked_package_ids:
             unpacked = ", ".join(display_result.unpacked_package_ids)
@@ -362,7 +362,11 @@ def show_packing(packing_result, container_dimensions=None):
         angle += math.radians(10)
         redraw()
 
+    def close_window(_event):
+        root.destroy()
+
     root.bind("<Left>", rotate_left)
     root.bind("<Right>", rotate_right)
-    root.after_idle(redraw)
+    root.bind("<Return>", close_window)
+    root.after(100, redraw)
     root.mainloop()

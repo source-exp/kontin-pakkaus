@@ -6,6 +6,7 @@ lopetetaan antamalla tyhjä paketin nimi.
 
 import json
 
+from services.geometry import validate_dimensions
 from services.packing import pack_packages
 from services.benchmark import compare_results
 from services.file_io import read_packing_input
@@ -23,10 +24,7 @@ def ask_dimensions(question):
                 raise ValueError
 
             dimensions = (float(numbers[0]), float(numbers[1]), float(numbers[2]))
-            for dimension in dimensions:
-                if dimension <= 0:
-                    raise ValueError
-
+            validate_dimensions(dimensions, "Syötteen")
             return dimensions
         except ValueError:
             print("Anna kolme positiivista lukua, esimerkiksi: 10 5 4")
