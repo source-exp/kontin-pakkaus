@@ -46,13 +46,17 @@ sekä 2 x 3 x 4 -paketti B. Syötä ohjelman kysyessä:
 
 ```text
 JSON- tai CSV-tiedoston polku (jätä tyhjäksi käsin syöttämiseen): [Enter]
+
 Kontin mitat (leveys korkeus syvyys): 10 10 10
+
+Syötä paketit yksi kerrallaan.
+Lopeta antamalla paketille tyhjä nimi.
+
 Paketin nimi: A
 Paketin A mitat (leveys korkeus syvyys): 5 5 5
 Paketin nimi: B
 Paketin B mitat (leveys korkeus syvyys): 2 3 4
 Paketin nimi: [Enter]
-Näytetäänkö pakkaus 3D-projektiossa? (k/e) e
 ```
 
 Ohjelman oleellinen tuloste:
@@ -70,6 +74,12 @@ Vertailu tarkkaan hakuun:
 
 Ajoajat vaihtelevat koneen mukaan, joten niitä ei ole sisällytetty esimerkin
 tulosteeseen.
+
+Tulosteen jälkeen ohjelma kysyy, avataanko 3D-näkymä:
+
+```text
+Näytetäänkö pakkaus 3D-projektiossa? (k/e) e
+```
 
 ## Tulosten tulkinta
 

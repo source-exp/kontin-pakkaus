@@ -13,8 +13,15 @@ from services.file_io import read_packing_input
 from visualization import show_packing
 
 
-def ask_dimensions(question):
-    """Kysyy käyttäjältä laatikon kolme mittaa."""
+def ask_three_dimensions(question: str) -> tuple[float, float, float]:
+    """Palauttaa mitat leveys-, korkeus- ja syvyysjärjestyksessä.
+
+    Args:
+        question: Käyttäjälle näytettävä mittakysymyksen nimi.
+
+    Returns:
+        Kolme äärellistä positiivista lukua.
+    """
     while True:
         try:
             answer = input(f"{question} (leveys korkeus syvyys): ")
@@ -35,13 +42,14 @@ def ask_packages():
     packages = []
     print("Syötä paketit yksi kerrallaan.")
     print("Lopeta antamalla paketille tyhjä nimi.")
+    print()
 
     while True:
         package_id = input("Paketin nimi: ").strip()
         if package_id == "":
             break
 
-        package_dimensions = ask_dimensions(f"Paketin {package_id} mitat")
+        package_dimensions = ask_three_dimensions(f"Paketin {package_id} mitat")
         packages.append((package_id, package_dimensions))
 
     return packages
@@ -61,14 +69,18 @@ def read_input():
             print(f"Tiedoston lukeminen epäonnistui: {error}")
             return None
 
-    container_dimensions = ask_dimensions("Kontin mitat")
+    print()
+    container_dimensions = ask_three_dimensions("Kontin mitat")
+    print()
     packages = ask_packages()
     return container_dimensions, packages
+
 
 def main() -> None:
     """Kysyy tiedot, pakkaa paketit ja näyttää vastauksen."""
     print("Kolmiulotteinen konttipakkaus")
     print("Anna mitat samoissa yksiköissä, esimerkiksi senttimetreinä.")
+    print()
 
     input_data = read_input()
     if input_data is None:
@@ -117,6 +129,7 @@ def main() -> None:
         print()
         print("Eksaktia vertailua ei suoritettu, koska paketteja on yli 8.")
 
+    print()
     answer = input(
         "Näytetäänkö pakkaus 3D-projektiossa? (k/e) "
     ).strip().lower()
